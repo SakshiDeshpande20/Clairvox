@@ -17,6 +17,29 @@ logging.basicConfig(level=logging.INFO)
 OLLAMA_API_URL = "http://localhost:11434/api/generate"
 OLLAMA_MODEL = "llama3.2"
 
+def compute_confidence(
+    support_count: int,
+    diversity_count: int,
+    recency_score: float,
+    contradiction_count: int,
+    source_quality_score: float,
+) -> int:
+    """Compute a bounded evidence confidence score from verification signals."""
+    support_component = 40 * min(max(support_count, 0), 5) / 5
+    diversity_component = 20 * min(max(diversity_count, 0), 3) / 3
+    recency_component = 20 * min(max(recency_score, 0.0), 1.0)
+    quality_component = 20 * min(max(source_quality_score, 0.0), 1.0)
+    contradiction_penalty = 30 * min(max(contradiction_count, 0), 3) / 3
+
+    score = (
+        support_component
+        + diversity_component
+        + recency_component
+        + quality_component
+        - contradiction_penalty
+    )
+    return round(min(100, max(0, score)))
+
 # Enhanced analysis prompt for comprehensive explanations
 ENHANCED_ANALYSIS_PROMPT = """You are an expert research analyst. Analyze the following claim and provide a comprehensive, point-wise explanation.
 
